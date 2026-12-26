@@ -1,0 +1,50 @@
+name: Release Signed Ruleset
+
+on:
+  push:
+    tags:
+      - "v*"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Validate ruleset
+        run: python3 scripts/validate.py
+      - name: Package ruleset archive and manifest
+        run: python3 scripts/package_release.py dist
+      - name: Install minisign
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y minisign
+      - name: Sign ruleset.toml with minisign
+        env:
+          RULESET_MINISIGN_SECRET_KEY: ${{ secrets.RULESET_MINISIGN_SECRET_KEY }}
+          RULESET_MINISIGN_PASSWORD: ${{ secrets.RULESET_MINISIGN_PASSWORD }}
+        run: |
+          printf '%s
+' "$RULESET_MINISIGN_SECRET_KEY" > /tmp/ruleset.key
+          chmod 600 /tmp/ruleset.key
+          if [ -n "$RULESET_MINISIGN_PASSWORD" ]; then
+            printf '%s
+' "$RULESET_MINISIGN_PASSWORD" | minisign -S -s /tmp/ruleset.key -m dist/ruleset.toml -x dist/ruleset.toml.minisig
+          else
+            minisign -S -s /tmp/ruleset.key -m dist/ruleset.toml -x dist/ruleset.toml.minisig < /dev/null
+          fi
+          rm -f /tmp/ruleset.key
+      - name: Publish GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          files: |
+            dist/ruleset.toml
+            dist/ruleset.toml.minisig
+            dist/ruleset.tar.gz
+          generate_release_notes: true
