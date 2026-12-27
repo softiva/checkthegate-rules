@@ -10,36 +10,52 @@
 
 ## Infrastructure as Code
 
-```text
-# Define infrastructure as code (e.g., Terraform, Pulumi)
+A private, versioned bucket in Terraform:
 
-Resource S3Bucket "app-bucket":
-  Access: Private
-  Versioning: Enabled
+```hcl
+resource "aws_s3_bucket" "app" {
+  bucket = "example-app-assets"
+}
 
-Resource LambdaFunction "api":
-  Runtime: Node.js / Python / Go
-  Handler: index.handler
-  Code: ./dist
+resource "aws_s3_bucket_public_access_block" "app" {
+  bucket                  = aws_s3_bucket.app.id
+  block_public_acls       = true
+  block_public_policy     = true
+  ignore_public_acls      = true
+  restrict_public_buckets = true
+}
+
+resource "aws_s3_bucket_versioning" "app" {
+  bucket = aws_s3_bucket.app.id
+  versioning_configuration {
+    status = "Enabled"
+  }
+}
 ```
 
 ## Containerization
 
-```dockerfile
-# Build Stage
-FROM base-image AS builder
-WORKDIR /app
-COPY dependency-files ./
-RUN install-dependencies
-COPY source-code .
-RUN build-application
+A Node.js service. Add an image digest to each `FROM` line when builds must be exactly repeatable.
 
-# Runtime Stage
-FROM runtime-image
+```dockerfile
+# Build stage: has the build tools and development dependencies
+FROM node:24-slim AS build
 WORKDIR /app
-COPY --from=builder /app/dist ./dist
+COPY package.json package-lock.json ./
+RUN npm ci
+COPY . .
+RUN npm run build && npm prune --omit=dev
+
+# Runtime stage: only what the service needs, as a non-root user
+FROM node:24-slim
+ENV NODE_ENV=production
+WORKDIR /app
+COPY --from=build /app/package.json ./
+COPY --from=build /app/node_modules ./node_modules
+COPY --from=build /app/dist ./dist
+USER node
 EXPOSE 8080
-CMD ["run", "application"]
+CMD ["node", "dist/server.js"]
 ```
 
 ## Observability
@@ -49,6 +65,7 @@ CMD ["run", "application"]
 {
   "level": "info",
   "message": "Order created",
+  "correlationId": "req_789",
   "orderId": "ord_123",
   "customerId": "cust_456",
   "total": 99.99,
@@ -58,20 +75,15 @@ CMD ["run", "application"]
 
 ### Metrics
 ```text
-Metrics.Increment("orders.created")
-Metrics.Histogram("order.value", total)
-Metrics.Timing("order.processing_time", duration)
+orders_created_total                counter
+order_value_euros                   histogram
+order_processing_duration_seconds   histogram
 ```
 
 ### Health Checks
 ```text
-GET /health
-Response 200 OK:
-{
-  "status": "healthy",
-  "version": "1.2.3",
-  "uptime": 3600
-}
+GET /livez    200 while the process can serve requests; checks no dependencies
+GET /readyz   200 when required dependencies are reachable, otherwise 503
 ```
 
 ## Best Practices

@@ -19,14 +19,31 @@ and verifies the Minisign signature and every file's SHA-256 digest before activ
 
 - `VERSION` — semantic version (e.g., `1.0.0`)
 - `RELEASE` — strictly increasing integer release number (anti-rollback)
-- `guideline-mappings.yml` — guideline index with `path`, `description`, `category`, `languages`, `levels`, `architectures`, `datasources`, `tags`, `priority`, `frameworks`, `triggers`, `globs`, and `always`
+- `guideline-mappings.yml` — guideline index with `path`, `description`, `category`, `languages`, `levels`, `architectures`, `datasources`, `tags`, `priority`, `frameworks`, `triggers`, `globs`, `always`, `sources`, `reviewed`, and `standards`
 - `guidelines/` — plain Markdown engineering rules (no tool-specific frontmatter; rendered per AI tool by CheckTheGate)
-- `scripts/validate.py` — validates mappings, file paths, UTF-8 cleanliness, and secret hygiene
+- `scripts/validate.py` — validates mappings, names, file paths, sizes, examples, action pins, UTF-8 cleanliness, and secret hygiene
+- `scripts/test_validate.py` — tests for the validator
+- `scripts/vocabulary.toml` — the languages, frameworks, architectures, datasources, and triggers CheckTheGate knows
+- `scripts/provenance-backlog.txt` — guidelines that still need sources and a review date
 - `scripts/package_release.py` — packages deterministic `ruleset.toml` and `ruleset.tar.gz`
+
+## Adding or Changing a Guideline
+
+1. Write plain Markdown that starts with a `# ` heading: 300 to 700 words, never more than 1,300.
+2. Add or update its entry in `guideline-mappings.yml`. Use only names from `scripts/vocabulary.toml`; any other name would never match a project.
+3. Give `sources` (`https://` addresses) and `reviewed` (the date a person checked every rule against them). Older guidelines without these are listed in `scripts/provenance-backlog.txt`; that list may only get shorter.
+4. Pin GitHub actions in examples to a full commit SHA with the version in a comment. Mark deliberately bad examples with ❌ on the same line or the line above.
+5. Run `python scripts/test_validate.py` and `python scripts/validate.py` (Python 3.11 or newer).
+
+### Rust Examples
+
+- Code blocks tagged `rust` compile on their own with the standard library only.
+- Blocks tagged `rust,ignore` are fragments or need third-party crates.
+- Crate names are recommendations, not requirements. Check a crate's current release before copying a version.
 
 ## Cutting a Release
 
 1. Update `VERSION` and increment `RELEASE`.
 2. Ensure `python scripts/validate.py` passes cleanly.
-3. Configure the `RULESET_MINISIGN_SECRET_KEY` secret in GitHub Actions (generated once via `cargo xtask keygen-ruleset <folder>` in CheckTheGate; commit the matching public key into `crates/ctg-set/src/ruleset.rs`).
+3. Configure the `RULESET_MINISIGN_SECRET_KEY` secret in GitHub Actions (generated once via `cargo xtask keygen-ruleset <folder outside the repository>` in CheckTheGate, which also adds the matching public key to `crates/ctg-set/keys/ruleset.pub`; commit that file).
 4. Push tag `v<VERSION>` (e.g. `v1.0.0`). `.github/workflows/release.yml` validates, packages, signs, and publishes the GitHub Release automatically.

@@ -1,0 +1,56 @@
+# The names CheckTheGate knows. `scripts/validate.py` refuses any other name in guideline-mappings.yml,
+# because a guideline that uses one would never reach a project.
+#
+# Copied from CheckTheGate's project analyzer (ctg-generator: analyzer.rs, technologies.rs, units.rs)
+# on 2026-12-27. Update this file when the analyzer learns something new.
+
+languages = [
+  "csharp", "dart", "go", "java", "javascript", "kotlin", "php", "python", "ruby", "rust", "swift", "typescript",
+]
+
+architectures = [
+  "bounded-contexts", "clean-architecture", "component-based", "ddd", "event-driven", "gui", "hexagonal", "layered",
+  "microservices", "modular-monolith", "serverless",
+]
+
+datasources = ["cache", "nosql", "queue", "sql"]
+
+# Names that match a project through `frameworks`.
+frameworks = [
+  # Web and API
+  "actix-web", "aspnet", "axum", "django", "echo", "express", "fastapi", "fastify", "fiber", "flask", "gin", "graphql",
+  "grpc", "hono", "laravel", "nestjs", "rails", "rocket", "spring-boot", "trpc",
+  # Frontend, mobile and desktop
+  "angular", "astro", "compose", "electron", "expo", "flutter", "leptos", "nextjs", "nuxt", "react", "react-native",
+  "svelte", "swiftui", "tauri", "vue",
+  # Async runtimes, command lines and serverless
+  "async-std", "aws-lambda", "clap", "click", "cobra", "commander", "coroutines", "firebase-functions", "oclif", "tokio",
+  "typer", "yargs",
+  # Data stores, caches and queues
+  "activerecord", "alembic", "bullmq", "cassandra", "celery", "couchdb", "diesel", "drizzle", "dynamodb", "firestore",
+  "gorm", "ioredis", "kafka", "knex", "memcached", "mongodb", "mysql", "nats", "postgres", "prisma", "rabbitmq", "redis",
+  "sea-orm", "sequelize", "sqlalchemy", "sqlite", "sqlx", "sqs", "typeorm",
+  # Sign-in, observability and feature flags
+  "argon2", "clerk", "firebase-auth", "jwt", "launchdarkly", "nextauth", "oauth", "opentelemetry", "passport", "posthog",
+  "prometheus", "sentry", "tracing", "unleash",
+  # Tests
+  "cargo-nextest", "cypress", "jest", "junit", "nunit", "phpunit", "playwright", "pytest", "rspec", "vitest", "xunit",
+  # DevOps: the only two that count as frameworks
+  "docker", "github-actions",
+]
+
+# Named by existing guidelines, but not detected yet. They are allowed only next to a name that is.
+frameworks_not_detected = ["cloudflare-workers", "flagsmith", "netlify", "vercel"]
+
+# Detected, but CheckTheGate leaves them out of a project's frameworks, so `frameworks` cannot match them.
+frameworks_not_matched = ["bindgen", "cbindgen", "cc", "cdk", "ci-cd", "helm", "kubernetes", "pulumi", "terraform"]
+
+# `triggers` accepts these topics, and any architecture, datasource or detected technology above.
+# `any-project` always applies.
+trigger_topics = [
+  "ai-tools", "any-project", "api", "async", "auth", "ci", "cli", "container", "desktop", "devops", "e2e",
+  "feature-flags", "ffi", "frontend", "iac", "messaging", "mobile", "observability", "testing",
+]
+
+# Used by existing guidelines, but never raised by the analyzer. Allowed only next to a trigger that is.
+triggers_not_raised = ["web"]
