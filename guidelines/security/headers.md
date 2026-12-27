@@ -12,18 +12,27 @@
 ## Essential Headers with Helmet
 
 ```typescript
+import { randomBytes } from 'node:crypto';
+import type { IncomingMessage, ServerResponse } from 'node:http';
+import type { Response } from 'express';
 import helmet from 'helmet';
 
-// ✅ Apply security headers with sensible defaults
-app.use(helmet());
+// ✅ A new nonce for every response, for inline scripts and styles that cannot be moved to files
+app.use((req, res, next) => {
+  res.locals.cspNonce = randomBytes(32).toString('hex');
+  next();
+});
 
-// ✅ Custom configuration
+const nonce = (_req: IncomingMessage, res: ServerResponse) =>
+  `'nonce-${(res as Response).locals.cspNonce}'`;
+
+// ✅ Set styleSrc yourself: Helmet's default policy allows inline styles
 app.use(helmet({
   contentSecurityPolicy: {
     directives: {
       defaultSrc: ["'self'"],
-      scriptSrc: ["'self'", "'unsafe-inline'"],
-      styleSrc: ["'self'", "'unsafe-inline'"],
+      scriptSrc: ["'self'", nonce],
+      styleSrc: ["'self'", nonce],
       imgSrc: ["'self'", "data:", "https:"],
     }
   },
@@ -68,7 +77,7 @@ app.use((req, res, next) => {
 res.setHeader('Content-Security-Policy', [
   "default-src 'self'",
   "script-src 'self'",
-  "style-src 'self' 'unsafe-inline'",
+  "style-src 'self'",
   "img-src 'self' data: https:",
   "font-src 'self'",
   "connect-src 'self' https://api.example.com",

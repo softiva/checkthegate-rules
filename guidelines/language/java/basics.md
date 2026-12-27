@@ -2,7 +2,7 @@
 
 ## Rules
 
-- Use a standard Maven or Gradle layout and target a current LTS (17 or 21+); use records, `var` (when the type is obvious), sealed types, switch expressions and text blocks.
+- Use a standard Maven or Gradle layout and target the current LTS (25) in new projects, and 21 or 17 only where the platform requires it; use records, `var` (when the type is obvious), sealed types, switch expressions and text blocks.
 - Name classes `PascalCase`, methods and variables `camelCase`, constants `UPPER_SNAKE_CASE`; packages are lowercase.
 - Prefer immutability: `final` fields, records and unmodifiable collections (`List.of`).
 - Never return `null` for collections; use `Optional` for return values only (not fields or parameters).
