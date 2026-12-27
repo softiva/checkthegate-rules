@@ -17,9 +17,9 @@ A project gets the guidelines that match it, and only those, in the format each 
 
 ## Findings
 
-### 1. The code is still in progress, which helps
+### 1. The settings format is not released yet, which helps
 
-The affected code is uncommitted work on `feat/workspaces-multistack-and-rulesets`, in a tree with 216 changed files. The `frameworks`, `languages`, `architectures` and `datasources` lists are in no commit on `HEAD` or `main`. Their file format can still change freely. Once released it cannot, because `rules.toml` refuses unknown fields.
+The affected code was committed on 2026-12-27 as `a2a17a8` on `feat/workspaces-multistack-and-rulesets`. The `frameworks`, `languages`, `architectures` and `datasources` lists are new in that commit and not on `main`. Their file format can still change freely. Once released it cannot, because `rules.toml` refuses unknown fields.
 
 ### 2. Three pieces of code decide what fits, and they disagree
 
@@ -89,7 +89,7 @@ Today that is **8,800 to 16,400 words always loaded** in the ten sample projects
 
 Skills are supported in Copilot CLI, the cloud agent, code review, and agent mode in VS Code, Visual Studio and JetBrains. The change is data only, in `copilot.toml`, with one security consequence: CheckTheGate's guard covers `.github/instructions/` but not `.github/skills/`. Extend `ctg-agents/src/copilot.rs` in the same change.
 
-**Built on 2026-12-27** (uncommitted in `checkthegate`). Three things came up while building it:
+**Built on 2026-12-27** (in `checkthegate` commit `a2a17a8`). Three things came up while building it:
 
 - **The watcher ignored Copilot's folders.** It compared only the first folder name, so a change under `.github/instructions/` never caused a rescan. Fixed in `ctg-watch/src/targets.rs`, for both folders.
 - **Keeping an edited skill made it always-on.** `ctg resolve keep` on a `SKILL.md` saved the project rule with `always: true`, because the importer took "no file patterns" to mean "always". It affected Claude Code, Codex, Copilot and Gemini CLI. Fixed in `parse_tool_rule` (`ctg-generator/src/import.rs`), so importing and converting a skill are right too. `ctg-core/tests/keep_edits.rs` keeps an edit from each of the six tools.
@@ -147,7 +147,6 @@ Steps 1 and 2 must ship together. Step 4 was independent and is built.
 
 - **Existing projects would lose guidelines.** Projects whose `rules.toml` has no framework list keep exactly what they have, because "unknown" still matches everything. Test this explicitly.
 - **Model evaluations may shift.** Matching decides which guidelines the local model is offered, and the held-out audit cases expect specific ids. Re-run the evaluation after step 1.
-- **Merge conflicts.** Most of these files are already changed in the working tree. Commit that work first.
 
 ## What Was and Was Not Tested
 
