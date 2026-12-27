@@ -1832,3 +1832,36 @@ php-tooling:
     - strict-types
   category: Language
   priority: recommended
+
+react-state-and-effects:
+  path: guidelines/language/javascript/react-state-and-effects.md
+  description: "React component state, external effects, stable list identity and interaction tests. Use when changing React or React Native views."
+  category: Language
+  priority: recommended
+  languages: [javascript, typescript]
+  levels: [standard, full]
+  frameworks: [react, nextjs, react-native]
+  tags: [react, state, effects, frontend]
+  globs: ["**/*.jsx", "**/*.tsx", "**/*.js", "**/*.ts"]
+
+docker-builds:
+  path: guidelines/devops/docker-builds.md
+  description: "Docker build contexts, reproducible runtime stages, and build credentials. Use when a Dockerfile or Compose service builds an image."
+  category: DevOps
+  priority: recommended
+  levels: [standard, full]
+  tags: [docker, containers, build]
+  frameworks: [docker]
+  triggers: [docker]
+  globs: ["Dockerfile*", "**/Dockerfile*", ".dockerignore", "**/.dockerignore", "**/*.dockerignore", "**/compose*.yml", "**/compose*.yaml", "**/docker-compose*.yml", "**/docker-compose*.yaml"]
+
+github-actions-trust:
+  path: guidelines/devops/github-actions-trust.md
+  description: "GitHub Actions job permissions, pull request trust boundaries and artifact handling. Use when changing workflows or reusable actions."
+  category: DevOps
+  priority: essential
+  levels: [standard, full]
+  tags: [github-actions, ci, permissions, provenance]
+  frameworks: [github-actions]
+  triggers: [github-actions]
+  globs: [".github/workflows/**", ".github/actions/**"]

@@ -2,6 +2,7 @@
 """Build deterministic ruleset.toml and ruleset.tar.gz ready for minisign signing."""
 from __future__ import annotations
 
+import gzip
 import hashlib
 import io
 import sys
@@ -32,17 +33,19 @@ def main() -> int:
 
     # Build deterministic tar.gz
     tar_path = out_dir / "ruleset.tar.gz"
-    with tarfile.open(tar_path, "w:gz", compresslevel=9, format=tarfile.GNU_FORMAT) as tf:
-        for rel, data in files.items():
-            info = tarfile.TarInfo(name=rel)
-            info.size = len(data)
-            info.mode = 0o644
-            info.mtime = 0
-            info.uid = 0
-            info.gid = 0
-            info.uname = ""
-            info.gname = ""
-            tf.addfile(info, io.BytesIO(data))
+    with tar_path.open("wb") as archive:
+        with gzip.GzipFile(fileobj=archive, mode="wb", filename="", mtime=0, compresslevel=9) as stream:
+            with tarfile.open(fileobj=stream, mode="w", format=tarfile.GNU_FORMAT) as tf:
+                for rel, data in files.items():
+                    info = tarfile.TarInfo(name=rel)
+                    info.size = len(data)
+                    info.mode = 0o644
+                    info.mtime = 0
+                    info.uid = 0
+                    info.gid = 0
+                    info.uname = ""
+                    info.gname = ""
+                    tf.addfile(info, io.BytesIO(data))
 
     # Build ruleset.toml matching ctg-set::ruleset::RulesetManifest
     lines = [
