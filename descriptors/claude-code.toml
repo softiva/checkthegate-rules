@@ -156,3 +156,43 @@ path.macos = "/Library/Application Support/ClaudeCode/managed-mcp.json"
 path.linux = "/etc/claude-code/managed-mcp.json"
 path.windows = "C:/Program Files/ClaudeCode/managed-mcp.json"
 servers = "/mcpServers"
+
+# ---- The rest of a setup ----------------------------------------------------------------------
+# https://code.claude.com/docs/en/skills, /sub-agents, /hooks and /permissions (read 2026-12-28).
+
+[skills]
+user_only = "disable-model-invocation: true"
+start = "/{skill_name}"
+
+[subagents]
+path = "{project}/.claude/agents/{name}.md"
+template = """
+---
+name: {name}
+description: {description_json}
+{access}---
+
+{body}
+"""
+tools_line = "tools: {tools}"
+
+[subagents.tools]
+read = ["Read"]
+search = ["Grep", "Glob"]
+edit = ["Edit", "Write", "NotebookEdit"]
+shell = ["Bash"]
+web = ["WebFetch", "WebSearch"]
+
+[hooks]
+path = "{project}/.claude/settings.json"
+events = ["PreToolUse", "PostToolUse", "UserPromptSubmit", "SessionStart", "SessionEnd", "Stop", "SubagentStart", "SubagentStop", "PreCompact", "PostCompact"]
+fields = ["type", "command", "timeout"]
+
+[permissions]
+path = "{project}/.claude/settings.json"
+format = "claude-code"
+
+[personal]
+instructions = "{home}/.claude/CLAUDE.md"
+skills = "{home}/.claude/skills"
+subagents = "{home}/.claude/agents"

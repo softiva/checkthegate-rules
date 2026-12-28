@@ -189,6 +189,49 @@ class RepositoryCase(unittest.TestCase):
         self.write("descriptors/notes.txt", "x")
         self.assert_only_error("only .toml files")
 
+    def test_the_parts_of_a_setup_stay_where_they_belong(self) -> None:
+        good = """
+[skills]
+start = "/{skill_name}"
+user_only_file = { path = "agents/x.yaml", text = "a: b" }
+
+[subagents]
+path = "{project}/.some/agents/{name}.md"
+template = "{access}{body}"
+read_only = "readonly: true"
+
+[hooks]
+path = "{project}/.some/hooks.json"
+events = ["Stop"]
+fields = ["command"]
+
+[permissions]
+path = "{project}/.some/rules"
+format = "codex-rules"
+
+[personal]
+skills = "{home}/.some/skills"
+"""
+        reads = TOOL.replace('versions = "*"', 'versions = "*"\nalso_reads = ["{project}/AGENTS.md"]')
+        self.write("descriptors/some-tool.toml", reads + good)
+        self.assertEqual(self.errors(), [])
+        cases = {
+            "reads outside the project": ("{project}/AGENTS.md", "{home}/AGENTS.md", "must be under {project}"),
+            "unknown variable to start": ("/{skill_name}", "/{name}", "{name} is not allowed here"),
+            "a file beside the skill's folder": ("agents/x.yaml", "../x.yaml", "must stay in the skill's folder"),
+            "every subagent in one file": ("agents/{name}.md", "agents/one.md", "must hold {name}"),
+            "a limit that is never written": ("{access}{body}", "{body}", "{access} is needed"),
+            "events that are no list": ('events = ["Stop"]', 'events = "Stop"', "events has the wrong type"),
+            "unknown format": ('"codex-rules"', '"yaml"', "unknown format 'yaml'"),
+            "a personal place in the project": ("{home}/.some/skills", "{project}/.some/skills", "must be under {home}"),
+        }
+        for name, (old, new, message) in cases.items():
+            with self.subTest(name):
+                self.assertIn(old, reads + good)
+                self.write("descriptors/some-tool.toml", (reads + good).replace(old, new, 1))
+                errors = self.errors()
+                self.assertTrue(any(message in e for e in errors), errors)
+
     def test_versions_are_read_as_the_app_reads_them(self) -> None:
         # Each was tried with the app's own parser (the Rust crate semver, VersionReq).
         good = [

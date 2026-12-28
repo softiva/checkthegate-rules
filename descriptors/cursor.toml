@@ -4,6 +4,13 @@ schema = 1
 id = "cursor"
 name = "Cursor"
 versions = "*"
+# Files of other tools that this one reads too, so that nothing is written twice.
+also_reads = [
+  "{project}/.claude/skills/*/SKILL.md",
+  "{project}/.agents/skills/*/SKILL.md",
+  "{project}/.claude/agents/*.md",
+  "{project}/.claude/settings.json",
+]
 
 # ---- Files ------------------------------------------------------------------------------------
 
@@ -64,6 +71,18 @@ path.linux = "/etc/cursor/hooks.json"
 path.macos = "/Library/Application Support/Cursor/hooks.json"
 path.windows = "C:/ProgramData/Cursor/hooks.json"
 
+[[files]]
+kind = "agents"
+scope = "project"
+format = "markdown"
+path.all = "{project}/.cursor/agents/*.md"
+
+[[files]]
+kind = "commands"
+scope = "project"
+format = "markdown"
+path.all = "{project}/.cursor/commands/*.md"
+
 # ---- Guidelines -------------------------------------------------------------------------------
 
 [[guidelines]]
@@ -101,3 +120,27 @@ scope = "user"
 format = "json"
 path.all = "{home}/.cursor/mcp.json"
 servers = "/mcpServers"
+
+# ---- The rest of a setup ----------------------------------------------------------------------
+# https://docs.grok.com/build/agents-window/skills and /subagents, where Cursor's pages lead (read
+# 2026-12-28). It runs the hooks of `.claude/settings.json` too, unless that is turned off.
+
+[skills]
+user_only = "disable-model-invocation: true"
+start = "/{skill_name}"
+
+[subagents]
+path = "{project}/.cursor/agents/{name}.md"
+template = """
+---
+name: {name}
+description: {description_json}
+{access}---
+
+{body}
+"""
+read_only = "readonly: true"
+
+[personal]
+skills = "{home}/.cursor/skills"
+subagents = "{home}/.cursor/agents"

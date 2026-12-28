@@ -75,6 +75,12 @@ scope = "user"
 format = "json"
 path.all = "{home}/.gemini/config/hooks.json"
 
+[[files]]
+kind = "agents"
+scope = "project"
+format = "markdown"
+path.all = "{project}/.agents/agents/*.md"
+
 # ---- Guidelines (as aicgen writes them) -------------------------------------------------------
 # A rule file over 24,000 bytes is ignored, so long guidelines are split into parts.
 
@@ -121,3 +127,33 @@ format = "json"
 path.all = "{home}/.gemini/config/mcp_config.json"
 servers = "/mcpServers"
 fields = { url = ["serverUrl", "url"] }
+
+# ---- The rest of a setup ----------------------------------------------------------------------
+# https://antigravity.google/docs/skills and /subagents (read 2026-12-28). No way is documented to
+# keep a skill for a person to start. A misspelt tool name can stop a subagent, so only the names
+# that the documentation uses are here.
+
+[skills]
+start = "/{skill_name}"
+
+[subagents]
+path = "{project}/.agents/agents/{name}.md"
+template = """
+---
+name: {name}
+description: {description_json}
+{access}---
+
+{body}
+"""
+tools_line = "tools: {tools_json}"
+
+[subagents.tools]
+read = ["read_file"]
+edit = ["edit_file", "write_file"]
+shell = ["run_command"]
+
+[personal]
+instructions = "{home}/.gemini/AGENTS.md"
+skills = "{home}/.gemini/config/skills"
+subagents = "{home}/.gemini/config/agents"
