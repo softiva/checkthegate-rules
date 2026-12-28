@@ -21,6 +21,11 @@ def collect_files() -> dict[str, bytes]:
     for md in sorted((ROOT / "guidelines").rglob("*.md")):
         rel = md.relative_to(ROOT).as_posix()
         files[rel] = md.read_bytes()
+    tools = sorted((ROOT / "descriptors").glob("*.toml"))
+    if not tools:
+        raise SystemExit("ERROR: no AI tool is described in descriptors/, and a release needs them")
+    for tool in tools:
+        files[tool.relative_to(ROOT).as_posix()] = tool.read_bytes()
     return dict(sorted(files.items()))
 
 

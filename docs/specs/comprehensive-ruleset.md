@@ -90,7 +90,7 @@ Researched in [app-matching](app-matching.md), which has the measurements and th
 | Markdown files that cite no source URL | 138 of 148 |
 | Skills or subagents in the ruleset | 0 |
 
-The tool descriptors are **not** in this repository. They live in CheckTheGate under `data/descriptors/` and ship in a different signed pack. Tool-format work therefore happens there, and content work happens here.
+The tool descriptors live in `descriptors/` since 2026-12-28 and ship in the same signed release as the guidelines. Tool-format work happens here too, except for new descriptor sections, which need an app release first.
 
 No release tag exists in this clone and no public signing key is committed in CheckTheGate yet, so the format can still change without breaking users.
 
@@ -153,7 +153,7 @@ Checked against each vendor's documentation on 2026-12-27.
 
 All six tools support both skills and subagents. Skills share one open format; subagents do not, so subagents need a neutral source file and a renderer per tool.
 
-**Descriptor gaps to close in CheckTheGate:**
+**Descriptor gaps to close:**
 
 1. Only Claude Code declares subagents. The other five need an `agents` entry.
 2. Copilot writes on-demand guidelines as instruction files with `applyTo: "**"`, which matches every file. At level `full` that keeps 8,800 to 16,400 words loaded at all times in ten sample projects. Changed to skills on 2026-12-27; see [app matching](app-matching.md), finding 7.

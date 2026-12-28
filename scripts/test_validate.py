@@ -4,15 +4,48 @@ from __future__ import annotations
 
 import datetime as dt
 import shutil
+import subprocess
 import tempfile
 import unittest
 from pathlib import Path
 
 import validate
+from check_release import check_release
+from descriptors import is_version_range
 
 TODAY = dt.date(2026, 12, 27)
 SHA = "3d3c42e5aac5ba805825da76410c181273ba90b1"
 BODY = "# Title\n\n## Rules\n\n- Do this.\n"
+TOOL = """schema = 1
+id = "some-tool"
+name = "Some Tool"
+versions = "*"
+
+[[files]]
+kind = "rules"
+scope = "project"
+format = "markdown"
+path.all = "{project}/.some/rules/*.md"
+
+[[files]]
+kind = "settings"
+scope = "system"
+format = "json"
+path.linux = "/etc/some/settings.json"
+path.macos = "/Library/some/settings.json"
+path.windows = "C:/ProgramData/some/settings.json"
+
+[[guidelines]]
+delivery = "scoped"
+path = "{project}/.some/rules/{slug}.md"
+frontmatter = "globs: {globs_json}"
+
+[[mcp]]
+scope = "user"
+format = "json"
+path.all = "{home}/.some/mcp.json"
+servers = "/mcpServers"
+"""
 
 
 class RepositoryCase(unittest.TestCase):
@@ -26,6 +59,7 @@ class RepositoryCase(unittest.TestCase):
         shutil.copy(validate.ROOT / "scripts" / "vocabulary.toml", self.root / "scripts")
         self.write("VERSION", "1.0.0\n")
         self.write("RELEASE", "1\n")
+        self.write("descriptors/some-tool.toml", TOOL)
         self.entries = {f"rule-{n}": self.entry(f"rule-{n}") for n in range(validate.MIN_GUIDELINES)}
         for gid in self.entries:
             self.write(f"guidelines/{gid}.md", BODY)
@@ -123,6 +157,59 @@ class RepositoryCase(unittest.TestCase):
         )
         self.assertEqual(self.errors(), [])
 
+    def test_broken_descriptors_are_refused(self) -> None:
+        cases = {
+            "not TOML": ("schema = 1", "schema = ", "Invalid value"),
+            "another format version": ("schema = 1", "schema = 2", "schema 2 is not supported"),
+            "bad id": ('id = "some-tool"', 'id = "Some_Tool"', "invalid tool id"),
+            "id of another file": ('id = "some-tool"', 'id = "other-tool"', "must be named after its id"),
+            "missing name": ('name = "Some Tool"\n', "", "missing field 'name'"),
+            "unknown field": ('versions = "*"', 'versions = "*"\ncolour = "red"', "unknown field 'colour'"),
+            "versions that are no range": ('versions = "*"', 'versions = "banana"', "versions 'banana' is not a range"),
+            "unknown kind": ('kind = "rules"', 'kind = "ruels"', "unknown kind 'ruels'"),
+            "unknown scope": ('scope = "user"', 'scope = "team"', "unknown scope 'team'"),
+            "unknown system": ("path.linux", "path.bsd", "unknown field 'bsd'"),
+            "a system without a path": ('path.linux = "/etc/some/settings.json"\n', "", "no path for linux"),
+            "relative path": ('"{home}/.some/mcp.json"', '".some/mcp.json"', "must start with"),
+            "path that leads out": ("{home}/.some", "{home}/../some", "must not contain `..`"),
+            "project file elsewhere": ("{project}/.some/rules/*.md", "{home}/.some/*.md", "must be under {project}"),
+            "system file in the home folder": ("/etc/some", "{home}/some", "must have an absolute path"),
+            "guideline written elsewhere": ("{project}/.some/rules/{slug}", "{home}/{slug}", "must be under {project}"),
+            "unknown variable": ("{globs_json}", "{globs}", "{globs} is not allowed here"),
+            "servers without a pointer": ('"/mcpServers"', '"mcpServers"', "JSON pointer"),
+            "a size without parts": ('delivery = "scoped"', 'delivery = "scoped"\nmax_bytes = 9000', "need each other"),
+        }
+        for name, (old, new, message) in cases.items():
+            with self.subTest(name):
+                self.assertIn(old, TOOL)
+                self.write("descriptors/some-tool.toml", TOOL.replace(old, new, 1))
+                errors = self.errors()
+                self.assertTrue(any(message in e for e in errors), errors)
+        self.write("descriptors/some-tool.toml", TOOL)
+        self.write("descriptors/notes.txt", "x")
+        self.assert_only_error("only .toml files")
+
+    def test_versions_are_read_as_the_app_reads_them(self) -> None:
+        # Each was tried with the app's own parser (the Rust crate semver, VersionReq).
+        good = [
+            "*", " x ", "1", "1.2", "1.2.3", ">=1.2, <3", "^ 1.2", "~1.2.3", "=1", "1.*", "1.*.x", "1.2.X", ">1.*",
+            "1.2.3-rc.1", "1.2.3-0a+007", "1 , 2 ", "18446744073709551615",
+        ]
+        bad = [
+            "", " ", "banana", "*, 1", "1, *", "* 1", "01", "1.02", "1.*.2", "1.2.3.4", ">= 1 < 3", "1,", "==1", ">*", "v1",
+            "1.2-rc", "1.2.3-", "1.2.3-01", "1.2.3-a..b", "1.2.3+", "1\t", "1 || 2", "18446744073709551616", ",".join("1" * 33),
+        ]
+        for text in good:
+            with self.subTest(good=text):
+                self.assertTrue(is_version_range(text))
+        for text in bad:
+            with self.subTest(bad=text):
+                self.assertFalse(is_version_range(text))
+
+    def test_a_release_needs_a_tool(self) -> None:
+        (self.root / "descriptors/some-tool.toml").unlink()
+        self.assert_only_error("no AI tool is described")
+
     def test_files_and_entries_must_match(self) -> None:
         self.write("guidelines/lost.md", BODY)
         self.assert_only_error("guidelines/lost.md: not in guideline-mappings.yml")
@@ -148,6 +235,46 @@ class RepositoryCase(unittest.TestCase):
     def test_workflow_lines_must_stay_in_their_block(self) -> None:
         self.write(".github/workflows/ci.yml", "jobs:\n  a:\n    run: |\n      printf '%s\n' \"$KEY\"\n")
         self.assert_only_error(".github/workflows/ci.yml:5: this line is outside every block")
+
+
+class ReleaseCase(unittest.TestCase):
+    """A repository with a release `v1.0.0`, number 1."""
+
+    def setUp(self) -> None:
+        folder = tempfile.TemporaryDirectory(ignore_cleanup_errors=True)
+        self.addCleanup(folder.cleanup)
+        self.root = Path(folder.name)
+        self.git("init", "-q")
+        self.commit("1.0.0", 1)
+        self.git("tag", "v1.0.0")
+
+    def git(self, *args: str) -> None:
+        identity = ["-c", "user.name=Dev", "-c", "user.email=dev@example.test", "-c", "commit.gpgsign=false"]
+        hooks = ["-c", f"core.hooksPath={self.root / 'no-hooks'}", "-c", "tag.gpgsign=false"]
+        subprocess.run(["git", "-C", str(self.root), *identity, *hooks, *args], check=True, capture_output=True)
+
+    def commit(self, version: str, release: int) -> None:
+        (self.root / "VERSION").write_text(f"{version}\n", encoding="utf-8")
+        (self.root / "RELEASE").write_text(f"{release}\n", encoding="utf-8")
+        self.git("add", ".")
+        self.git("commit", "-q", "-m", version)
+
+    def test_a_raised_version_and_number_can_be_released(self) -> None:
+        self.assertEqual(check_release(self.root, "v1.0.0"), [], "the first one, run again")
+        self.commit("1.1.0", 2)
+        self.assertEqual(check_release(self.root, "v1.1.0"), [])
+
+    def test_a_number_that_was_not_raised_is_refused(self) -> None:
+        self.commit("1.1.0", 1)
+        self.assertEqual(
+            check_release(self.root, "v1.1.0"), ["RELEASE is 1, but v1.0.0 has 1 already: raise it above that"]
+        )
+
+    def test_a_tag_that_is_not_the_version_is_refused(self) -> None:
+        self.commit("1.1.0", 2)
+        for tag in ("v1.2.0", "main", "1.1.0"):
+            with self.subTest(tag):
+                self.assertEqual(len(check_release(self.root, tag)), 1)
 
 
 class ParserCase(unittest.TestCase):
