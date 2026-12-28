@@ -276,6 +276,7 @@ skills = "{home}/.some/skills"
                 ('title = "Tip"\ntext = "Do."\nopen = "nowhere"\n', "open has to be one of"),
                 ('title = "Tip"\ntext = "Do."\ntools = ["unknown"]\n', "name AI tools"),
                 ('title = "Tip"\ntext = "Do."\nmore = 1\n', "unknown field"),
+                ('title = "Tip"\ntext = "Do."\nneeds = ["luck"]\n', "needs has to be a list of"),
             ],
         }
         for path, texts in cases.items():

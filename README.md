@@ -24,7 +24,7 @@ and verifies the Minisign signature and every file's SHA-256 digest before activ
 - `descriptors/` — one file per AI tool: where it keeps its files and how rules are written for it. See [descriptors/README.md](descriptors/README.md) to add or change one
 - `workflow/` — the default workflow: one skill per step, and `workflow.toml` with their order and the reviewers that go with them. Projects get it only when they choose it
 - `agents/` — the reviewers, as subagents that may only read
-- `tips/` — one file per daily tip, with `title`, `text`, and optionally `tools` (only for users of these AI tools) and `open` (a place in the app)
+- `tips/` — one file per daily tip, with `title`, `text`, and optionally `tools` (only for users of these AI tools), `needs` (only when a project has it) and `open` (a place in the app)
 - `NOTICE` — where parts of the ruleset come from, with their licence
 - `scripts/validate.py` — validates mappings, names, file paths, sizes, examples, action pins, UTF-8 cleanliness, and secret hygiene
 - `scripts/descriptors.py` — the checks of the AI tool descriptors, used by `validate.py`

@@ -14,6 +14,8 @@ MAX_NAME = 64
 MAX_DESCRIPTION = 200
 MAX_BODY_WORDS = 500
 MAX_TIP_WORDS = 60
+# What a project has to have for a tip, as the app says it (ctg-core/src/tips.rs).
+NEEDS = {"project", "several-tools", "mcp"}
 PLACES = {"overview", "queue", "rules", "settings", "help", "project"}
 ACCESS = {"read-only"}
 # What in a skill or subagent would run something or widen what an AI tool may do.
@@ -109,7 +111,7 @@ def check_tips(root: Path, tools: set[str]) -> tuple[list[str], int]:
         if isinstance(tip, str):
             errors.append(f"{where}: {tip}")
             continue
-        errors.extend(f"{where}: unknown field {key!r}" for key in sorted(set(tip) - {"title", "text", "tools", "open"}))
+        errors.extend(f"{where}: unknown field {key!r}" for key in sorted(set(tip) - {"title", "text", "tools", "needs", "open"}))
         for key in ("title", "text"):
             if not isinstance(tip.get(key), str) or not tip[key].strip():
                 errors.append(f"{where}: needs a {key}")
@@ -118,6 +120,9 @@ def check_tips(root: Path, tools: set[str]) -> tuple[list[str], int]:
         named = tip.get("tools", [])
         if not is_names(named) or not set(named) <= tools:
             errors.append(f"{where}: tools has to name AI tools of descriptors/")
+        needs = tip.get("needs", [])
+        if not is_names(needs) or not set(needs) <= NEEDS:
+            errors.append(f"{where}: needs has to be a list of {', '.join(sorted(NEEDS))}")
         if tip.get("open", "overview") not in PLACES:
             errors.append(f"{where}: open has to be one of {', '.join(sorted(PLACES))}")
     return errors, len(files)
