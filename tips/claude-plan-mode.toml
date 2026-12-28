@@ -1,0 +1,3 @@
+title = "Let Claude Code plan without touching files"
+text = "Press Shift+Tab in Claude Code until it shows plan mode. It then reads and plans, and changes nothing until you agree."
+tools = ["claude-code"]

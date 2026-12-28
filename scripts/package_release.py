@@ -14,7 +14,7 @@ ROOT = Path(__file__).resolve().parent.parent
 
 def collect_files() -> dict[str, bytes]:
     files: dict[str, bytes] = {}
-    for fixed in ("guideline-mappings.yml", "VERSION", "LICENSE"):
+    for fixed in ("guideline-mappings.yml", "VERSION", "LICENSE", "NOTICE"):
         p = ROOT / fixed
         if p.is_file():
             files[fixed] = p.read_bytes()
@@ -26,6 +26,9 @@ def collect_files() -> dict[str, bytes]:
         raise SystemExit("ERROR: no AI tool is described in descriptors/, and a release needs them")
     for tool in tools:
         files[tool.relative_to(ROOT).as_posix()] = tool.read_bytes()
+    for pattern in ("workflow/workflow.toml", "workflow/*/SKILL.md", "agents/*.md", "tips/*.toml"):
+        for path in sorted(ROOT.glob(pattern)):
+            files[path.relative_to(ROOT).as_posix()] = path.read_bytes()
     return dict(sorted(files.items()))
 
 

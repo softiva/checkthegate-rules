@@ -1,0 +1,2 @@
+title = "Say how to check the work"
+text = "Tell your AI tool which command shows that it is done, such as the tests or the build. It can then find its own mistakes before you do."

@@ -47,6 +47,8 @@ path.all = "{home}/.some/mcp.json"
 servers = "/mcpServers"
 """
 
+STEP = "---\nname: plan\ndescription: Plans.\ndisable-model-invocation: true\n---\n\n# Plan\n\nPlan it.\n"
+
 
 class RepositoryCase(unittest.TestCase):
     """A small, valid repository that each test breaks in one way."""
@@ -60,6 +62,11 @@ class RepositoryCase(unittest.TestCase):
         self.write("VERSION", "1.0.0\n")
         self.write("RELEASE", "1\n")
         self.write("descriptors/some-tool.toml", TOOL)
+        self.write("NOTICE", "From elsewhere.\n")
+        self.write("workflow/workflow.toml", 'steps = ["plan"]\nreviewers = ["reviewer"]\n')
+        self.write("workflow/plan/SKILL.md", STEP)
+        self.write("agents/reviewer.md", "---\ndescription: Reviews.\naccess: read-only\n---\n\n# Reviewer\n\nLook.\n")
+        self.write("tips/a-tip.toml", 'title = "Tip"\ntext = "Do this."\ntools = ["some-tool"]\nopen = "rules"\n')
         self.entries = {f"rule-{n}": self.entry(f"rule-{n}") for n in range(validate.MIN_GUIDELINES)}
         for gid in self.entries:
             self.write(f"guidelines/{gid}.md", BODY)
@@ -249,8 +256,44 @@ skills = "{home}/.some/skills"
             with self.subTest(bad=text):
                 self.assertFalse(is_version_range(text))
 
+    def test_a_broken_workflow_is_refused(self) -> None:
+        cases = {
+            "workflow/plan/SKILL.md": [
+                (STEP.replace("name: plan", "name: other"), "name is 'other'"),
+                (STEP.replace("disable-model-invocation: true\n", ""), "front matter needs exactly"),
+                (STEP + "\n!`date`\n", "may not contain"),
+                (STEP.replace("# Plan", "Plan"), "without a heading"),
+                ("no front matter\n", "needs front matter"),
+            ],
+            "agents/reviewer.md": [
+                ("---\ndescription: Reviews.\naccess: all\n---\n\n# Reviewer\n", "access is 'all'"),
+            ],
+            "workflow/workflow.toml": [
+                ('steps = ["plan", "plan"]\nreviewers = ["reviewer"]\n', "lists of different names"),
+            ],
+            "tips/a-tip.toml": [
+                ('title = "Tip"\n', "needs a text"),
+                ('title = "Tip"\ntext = "Do."\nopen = "nowhere"\n', "open has to be one of"),
+                ('title = "Tip"\ntext = "Do."\ntools = ["unknown"]\n', "name AI tools"),
+                ('title = "Tip"\ntext = "Do."\nmore = 1\n', "unknown field"),
+            ],
+        }
+        for path, texts in cases.items():
+            good = (self.root / path).read_text(encoding="utf-8")
+            for text, part in texts:
+                with self.subTest(path=path, part=part):
+                    self.write(path, text)
+                    self.assert_only_error(part)
+            self.write(path, good)
+        self.assertEqual(self.errors(), [])
+
+    def test_a_step_that_no_project_would_get_is_refused(self) -> None:
+        self.write("workflow/forgotten/SKILL.md", STEP)
+        self.assert_only_error("not in workflow/workflow.toml")
+
     def test_a_release_needs_a_tool(self) -> None:
         (self.root / "descriptors/some-tool.toml").unlink()
+        self.write("tips/a-tip.toml", 'title = "Tip"\ntext = "Do."\n')
         self.assert_only_error("no AI tool is described")
 
     def test_files_and_entries_must_match(self) -> None:

@@ -1,0 +1,3 @@
+title = "Tie Cursor rules to files"
+text = "Give a rule in Cursor the files it is about. It is then loaded only when one of them is part of the work."
+tools = ["cursor"]

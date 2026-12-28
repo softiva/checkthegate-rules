@@ -8,7 +8,7 @@ CheckTheGate does **not** bundle a copy of these guidelines and descriptors insi
 
 - `ruleset.toml` — manifest containing `kind = "default-ruleset"`, monotonic `release`, semantic `ruleset_version`, and SHA-256 digests of every file in the ruleset.
 - `ruleset.toml.minisig` — Ed25519 Minisign signature over `ruleset.toml`.
-- `ruleset.tar.gz` — deterministic archive containing `guideline-mappings.yml`, `VERSION`, `LICENSE`, `guidelines/**/*.md`, and `descriptors/*.toml`.
+- `ruleset.tar.gz` — deterministic archive containing `guideline-mappings.yml`, `VERSION`, `LICENSE`, `NOTICE`, `guidelines/**/*.md`, `descriptors/*.toml`, `workflow/`, `agents/*.md`, and `tips/*.toml`.
 
 CheckTheGate downloads the latest release from:
 `https://github.com/softiva/checkthegate-rules/releases/latest/download/`
@@ -22,8 +22,13 @@ and verifies the Minisign signature and every file's SHA-256 digest before activ
 - `guideline-mappings.yml` — guideline index with `path`, `description`, `category`, `languages`, `levels`, `architectures`, `datasources`, `tags`, `priority`, `frameworks`, `triggers`, `globs`, `always`, `sources`, `reviewed`, and `standards`
 - `guidelines/` — plain Markdown engineering rules (no tool-specific frontmatter; rendered per AI tool by CheckTheGate)
 - `descriptors/` — one file per AI tool: where it keeps its files and how rules are written for it. See [descriptors/README.md](descriptors/README.md) to add or change one
+- `workflow/` — the default workflow: one skill per step, and `workflow.toml` with their order and the reviewers that go with them. Projects get it only when they choose it
+- `agents/` — the reviewers, as subagents that may only read
+- `tips/` — one file per daily tip, with `title`, `text`, and optionally `tools` (only for users of these AI tools) and `open` (a place in the app)
+- `NOTICE` — where parts of the ruleset come from, with their licence
 - `scripts/validate.py` — validates mappings, names, file paths, sizes, examples, action pins, UTF-8 cleanliness, and secret hygiene
 - `scripts/descriptors.py` — the checks of the AI tool descriptors, used by `validate.py`
+- `scripts/extras.py` — the checks of the workflow, the reviewers, and the tips, used by `validate.py`
 - `scripts/test_validate.py` — tests for the validator
 - `scripts/vocabulary.toml` — the languages, frameworks, architectures, datasources, and triggers CheckTheGate knows
 - `scripts/provenance-backlog.txt` — guidelines that still need sources and a review date

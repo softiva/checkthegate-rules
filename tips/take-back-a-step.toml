@@ -1,0 +1,3 @@
+title = "Take back a whole step"
+text = "When CheckTheGate wrote something you do not like, open History in the project and take the whole step back. Files you changed since are left alone."
+open = "project"
