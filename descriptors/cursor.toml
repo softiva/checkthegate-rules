@@ -1,0 +1,89 @@
+# Cursor. Sources: Cursor official rules (.cursor/rules/*.mdc, AGENTS.md, legacy .cursorrules)
+# and MCP configuration (.cursor/mcp.json).
+schema = 1
+id = "cursor"
+name = "Cursor"
+versions = "*"
+
+# ---- Files ------------------------------------------------------------------------------------
+
+[[files]]
+kind = "instructions"
+scope = "project"
+format = "markdown"
+path.all = "{project}/AGENTS.md"
+
+# Legacy single-file rules; discovered and importable, never generated for new output.
+[[files]]
+kind = "instructions"
+scope = "project"
+format = "markdown"
+path.all = "{project}/.cursorrules"
+
+[[files]]
+kind = "rules"
+scope = "project"
+format = "markdown"
+path.all = "{project}/.cursor/rules/**/*.mdc"
+
+[[files]]
+kind = "skills"
+scope = "project"
+format = "markdown"
+path.all = "{project}/.cursor/skills/*/SKILL.md"
+
+[[files]]
+kind = "mcp"
+scope = "project"
+format = "json"
+path.all = "{project}/.cursor/mcp.json"
+
+[[files]]
+kind = "mcp"
+scope = "user"
+format = "json"
+path.all = "{home}/.cursor/mcp.json"
+
+[[files]]
+kind = "hooks"
+scope = "project"
+format = "json"
+path.all = "{project}/.cursor/hooks.json"
+
+# ---- Guidelines -------------------------------------------------------------------------------
+
+[[guidelines]]
+delivery = "always"
+path = "{project}/.cursor/rules/{slug}.mdc"
+frontmatter = """
+description: {description_json}
+alwaysApply: true"""
+
+[[guidelines]]
+delivery = "scoped"
+path = "{project}/.cursor/rules/{slug}.mdc"
+frontmatter = """
+description: {description_json}
+globs: {globs_json}
+alwaysApply: false"""
+
+[[guidelines]]
+delivery = "on-demand"
+path = "{project}/.cursor/rules/{slug}.mdc"
+frontmatter = """
+description: {description_json}
+alwaysApply: false"""
+
+# ---- MCP servers ------------------------------------------------------------------------------
+
+[[mcp]]
+scope = "project"
+format = "json"
+path.all = "{project}/.cursor/mcp.json"
+servers = "/mcpServers"
+
+[[mcp]]
+scope = "user"
+format = "json"
+path.all = "{home}/.cursor/mcp.json"
+servers = "/mcpServers"

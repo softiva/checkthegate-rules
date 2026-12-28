@@ -17,11 +17,17 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+          # The release number is compared with the one at every earlier tag.
+          fetch-depth: 0
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: "3.12"
       - name: Validate ruleset
         run: python3 scripts/validate.py
+      - name: Check the tag, version and release number
+        env:
+          TAG: ${{ github.ref_name }}
+        run: python3 scripts/check_release.py "$TAG"
       - name: Package ruleset archive and manifest
         run: python3 scripts/package_release.py dist
       - name: Install minisign
@@ -68,8 +74,12 @@ jobs:
           TAG: ${{ github.ref_name }}
         run: |
           assets=(dist/ruleset.toml dist/ruleset.toml.minisig dist/ruleset.tar.gz)
-          if gh release view "$TAG" > /dev/null 2>&1; then
-            gh release upload "$TAG" "${assets[@]}" --clobber
-          else
-            gh release create "$TAG" "${assets[@]}" --verify-tag --title "$TAG" --generate-notes
+          # A published release is never changed: apps may have it already. Fix it with a new release.
+          if [ "$(gh release view "$TAG" --json isDraft --jq .isDraft 2> /dev/null)" = "false" ]; then
+            echo "$TAG is published already. Raise VERSION and RELEASE, and push a new tag." >&2
+            exit 1
           fi
+          # A draft first, so that nobody gets a release that is still missing files.
+          gh release delete "$TAG" --yes 2> /dev/null || true
+          gh release create "$TAG" "${assets[@]}" --draft --verify-tag --title "$TAG" --generate-notes
+          gh release edit "$TAG" --draft=false --latest

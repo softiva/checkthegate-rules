@@ -1,0 +1,158 @@
+# Claude Code. Sources: https://code.claude.com/docs/en/hooks, https://code.claude.com/docs/en/settings,
+# https://code.claude.com/docs/en/managed-settings, and aicgen 2.0.1's output (guideline files).
+schema = 1
+id = "claude-code"
+name = "Claude Code"
+versions = ">=2.1.0"
+
+# ---- Files ------------------------------------------------------------------------------------
+
+[[files]]
+kind = "instructions"
+scope = "project"
+format = "markdown"
+path.all = "{project}/CLAUDE.md"
+
+[[files]]
+kind = "instructions"
+scope = "local"
+format = "markdown"
+path.all = "{project}/CLAUDE.local.md"
+
+[[files]]
+kind = "instructions"
+scope = "user"
+format = "markdown"
+path.all = "{home}/.claude/CLAUDE.md"
+
+[[files]]
+kind = "rules"
+scope = "project"
+format = "markdown"
+path.all = "{project}/.claude/rules/*.md"
+
+[[files]]
+kind = "rules"
+scope = "user"
+format = "markdown"
+path.all = "{home}/.claude/rules/*.md"
+
+[[files]]
+kind = "settings"
+scope = "project"
+format = "json"
+path.all = "{project}/.claude/settings.json"
+
+[[files]]
+kind = "settings"
+scope = "local"
+format = "json"
+path.all = "{project}/.claude/settings.local.json"
+
+[[files]]
+kind = "settings"
+scope = "user"
+format = "json"
+path.all = "{home}/.claude/settings.json"
+
+[[files]]
+kind = "settings"
+scope = "system"
+format = "json"
+path.macos = "/Library/Application Support/ClaudeCode/managed-settings.json"
+path.linux = "/etc/claude-code/managed-settings.json"
+path.windows = "C:/Program Files/ClaudeCode/managed-settings.json"
+
+[[files]]
+kind = "mcp"
+scope = "project"
+format = "json"
+path.all = "{project}/.mcp.json"
+
+[[files]]
+kind = "mcp"
+scope = "user"
+format = "json"
+path.all = "{home}/.claude.json"
+
+[[files]]
+kind = "mcp"
+scope = "system"
+format = "json"
+path.macos = "/Library/Application Support/ClaudeCode/managed-mcp.json"
+path.linux = "/etc/claude-code/managed-mcp.json"
+path.windows = "C:/Program Files/ClaudeCode/managed-mcp.json"
+
+[[files]]
+kind = "skills"
+scope = "project"
+format = "markdown"
+path.all = "{project}/.claude/skills/**/SKILL.md"
+
+[[files]]
+kind = "skills"
+scope = "user"
+format = "markdown"
+path.all = "{home}/.claude/skills/**/SKILL.md"
+
+[[files]]
+kind = "agents"
+scope = "project"
+format = "markdown"
+path.all = "{project}/.claude/agents/*.md"
+
+[[files]]
+kind = "commands"
+scope = "project"
+format = "markdown"
+path.all = "{project}/.claude/commands/*.md"
+
+# ---- Guidelines (as aicgen writes them) -------------------------------------------------------
+
+[[guidelines]]
+delivery = "always"
+path = "{project}/.claude/rules/{slug}.md"
+frontmatter = ""
+
+[[guidelines]]
+delivery = "scoped"
+path = "{project}/.claude/rules/{slug}.md"
+frontmatter = """
+paths:
+{globs_list}"""
+
+[[guidelines]]
+delivery = "on-demand"
+path = "{project}/.claude/skills/{skill_name}/SKILL.md"
+frontmatter = """
+name: {skill_name}
+description: {description_json}"""
+
+# ---- MCP servers ------------------------------------------------------------------------------
+
+[[mcp]]
+scope = "project"
+format = "json"
+path.all = "{project}/.mcp.json"
+servers = "/mcpServers"
+
+[[mcp]]
+scope = "user"
+format = "json"
+path.all = "{home}/.claude.json"
+servers = "/mcpServers"
+
+# Servers added for one project only live in the user file, under the project's path.
+[[mcp]]
+scope = "local"
+format = "json"
+path.all = "{home}/.claude.json"
+servers = "/projects/{project}/mcpServers"
+
+[[mcp]]
+scope = "system"
+format = "json"
+path.macos = "/Library/Application Support/ClaudeCode/managed-mcp.json"
+path.linux = "/etc/claude-code/managed-mcp.json"
+path.windows = "C:/Program Files/ClaudeCode/managed-mcp.json"
+servers = "/mcpServers"

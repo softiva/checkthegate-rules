@@ -1,0 +1,111 @@
+# Google Antigravity. Sources: https://antigravity.google/docs/rules.md, https://antigravity.google/docs/mcp/,
+# rulesync's file-format reference, and aicgen 2.0.1's output (guideline files).
+# Its hook format is known only from third-party sources so far, so no hook is described yet.
+schema = 1
+id = "antigravity"
+name = "Antigravity"
+# Not yet pinned to tested versions.
+versions = "*"
+
+# ---- Files ------------------------------------------------------------------------------------
+
+[[files]]
+kind = "instructions"
+scope = "project"
+format = "markdown"
+path.all = "{project}/AGENTS.md"
+
+[[files]]
+kind = "instructions"
+scope = "user"
+format = "markdown"
+path.all = "{home}/.gemini/GEMINI.md"
+
+[[files]]
+kind = "rules"
+scope = "project"
+format = "markdown"
+path.all = "{project}/.agents/rules/*.md"
+
+[[files]]
+kind = "skills"
+scope = "project"
+format = "markdown"
+path.all = "{project}/.agents/skills/*/SKILL.md"
+
+[[files]]
+kind = "commands"
+scope = "project"
+format = "markdown"
+path.all = "{project}/.agents/workflows/*.md"
+
+[[files]]
+kind = "mcp"
+scope = "project"
+format = "json"
+path.all = "{project}/.agents/mcp_config.json"
+
+[[files]]
+kind = "mcp"
+scope = "user"
+format = "json"
+path.all = "{home}/.gemini/config/mcp_config.json"
+
+[[files]]
+kind = "hooks"
+scope = "project"
+format = "json"
+path.all = "{project}/.agents/hooks.json"
+
+[[files]]
+kind = "hooks"
+scope = "user"
+format = "json"
+path.all = "{home}/.gemini/config/hooks.json"
+
+# ---- Guidelines (as aicgen writes them) -------------------------------------------------------
+# A rule file over 24,000 bytes is ignored, so long guidelines are split into parts.
+
+[[guidelines]]
+delivery = "always"
+path = "{project}/.agents/rules/aicgen-{slug}.md"
+part_path = "{project}/.agents/rules/aicgen-{slug}-part-{part}.md"
+max_bytes = 23000
+frontmatter = """
+trigger: always_on
+description: {description_json}"""
+
+[[guidelines]]
+delivery = "scoped"
+path = "{project}/.agents/rules/aicgen-{slug}.md"
+part_path = "{project}/.agents/rules/aicgen-{slug}-part-{part}.md"
+max_bytes = 23000
+frontmatter = """
+trigger: glob
+globs: {globs_json}
+description: {description_json}"""
+
+[[guidelines]]
+delivery = "on-demand"
+path = "{project}/.agents/rules/aicgen-{slug}.md"
+part_path = "{project}/.agents/rules/aicgen-{slug}-part-{part}.md"
+max_bytes = 23000
+frontmatter = """
+trigger: model_decision
+description: {description_json}"""
+
+# ---- MCP servers ------------------------------------------------------------------------------
+
+[[mcp]]
+scope = "project"
+format = "json"
+path.all = "{project}/.agents/mcp_config.json"
+servers = "/mcpServers"
+fields = { url = ["serverUrl", "url"] }
+
+[[mcp]]
+scope = "user"
+format = "json"
+path.all = "{home}/.gemini/config/mcp_config.json"
+servers = "/mcpServers"
+fields = { url = ["serverUrl", "url"] }
