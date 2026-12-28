@@ -50,6 +50,14 @@ scope = "user"
 format = "json"
 path.all = "{home}/.codex/hooks.json"
 
+[[files]]
+kind = "hooks"
+scope = "system"
+format = "json"
+path.linux = "/etc/codex/hooks.json"
+path.macos = "/etc/codex/hooks.json"
+path.windows = "C:/ProgramData/OpenAI/Codex/hooks.json"
+
 # ---- Guidelines (as aicgen writes them) -------------------------------------------------------
 # Codex has no path-scoped rules; every guideline is a skill, and always-on rules go in AGENTS.md.
 

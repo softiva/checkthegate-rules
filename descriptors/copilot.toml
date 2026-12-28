@@ -1,6 +1,7 @@
 # GitHub Copilot. Sources: GitHub Docs custom instructions (.github/copilot-instructions.md,
 # .github/instructions/*.instructions.md with applyTo), GitHub Docs and VS Code agent skills
-# (.github/skills/*/SKILL.md) and VS Code / Copilot MCP config.
+# (.github/skills/*/SKILL.md) and VS Code / Copilot MCP config. Hooks:
+# https://docs.github.com/en/copilot/reference/hooks-configuration (read 2026-12-28).
 schema = 1
 id = "copilot"
 name = "GitHub Copilot"
@@ -37,6 +38,45 @@ kind = "mcp"
 scope = "user"
 format = "json"
 path.all = "{home}/.copilot/mcp-config.json"
+
+# Copilot also runs the hooks of `.claude/settings.json`, which claude-code.toml describes.
+[[files]]
+kind = "hooks"
+scope = "project"
+format = "json"
+path.all = "{project}/.github/hooks/*.json"
+
+[[files]]
+kind = "hooks"
+scope = "user"
+format = "json"
+path.all = "{home}/.copilot/hooks/*.json"
+
+[[files]]
+kind = "hooks"
+scope = "system"
+format = "json"
+path.linux = "/etc/github-copilot/policy.d/*.json"
+path.macos = "/etc/github-copilot/policy.d/*.json"
+path.windows = "C:/ProgramData/GitHub/Copilot/policy.d/*.json"
+
+[[files]]
+kind = "settings"
+scope = "project"
+format = "json"
+path.all = "{project}/.github/copilot/settings.json"
+
+[[files]]
+kind = "settings"
+scope = "local"
+format = "json"
+path.all = "{project}/.github/copilot/settings.local.json"
+
+[[files]]
+kind = "settings"
+scope = "user"
+format = "json"
+path.all = "{home}/.copilot/settings.json"
 
 # ---- Guidelines -------------------------------------------------------------------------------
 

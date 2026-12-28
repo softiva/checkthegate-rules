@@ -50,6 +50,20 @@ scope = "project"
 format = "json"
 path.all = "{project}/.cursor/hooks.json"
 
+[[files]]
+kind = "hooks"
+scope = "user"
+format = "json"
+path.all = "{home}/.cursor/hooks.json"
+
+[[files]]
+kind = "hooks"
+scope = "system"
+format = "json"
+path.linux = "/etc/cursor/hooks.json"
+path.macos = "/Library/Application Support/Cursor/hooks.json"
+path.windows = "C:/ProgramData/Cursor/hooks.json"
+
 # ---- Guidelines -------------------------------------------------------------------------------
 
 [[guidelines]]
