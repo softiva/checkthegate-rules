@@ -1,0 +1,3 @@
+title = "Instructions for some files in Copilot"
+text = "Files in `.github/instructions` can name the paths they are for. Copilot then uses them only there."
+tools = ["copilot"]

@@ -1,0 +1,3 @@
+title = "Clear between tasks in Claude Code"
+text = "Type `/clear` when you start something new. The old conversation is no longer sent with every message, which saves tokens."
+tools = ["claude-code"]

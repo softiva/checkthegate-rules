@@ -37,7 +37,9 @@ DELIVERIES = {"always", "scoped", "on-demand"}
 Fields = dict[str, tuple[type, bool]]
 TOP: Fields = {
     "schema": (int, True), "id": (str, True), "name": (str, True), "versions": (str, True),
-    "files": (list, False), "guidelines": (list, False), "mcp": (list, False),
+    "files": (list, False), "guidelines": (list, False), "mcp": (list, False), "also_reads": (list, False),
+    "skills": (dict, False), "subagents": (dict, False), "hooks": (dict, False), "permissions": (dict, False),
+    "personal": (dict, False),
 }
 FILE: Fields = {"kind": (str, True), "scope": (str, True), "format": (str, True), "path": (dict, True)}
 GUIDELINE: Fields = {
@@ -47,6 +49,17 @@ GUIDELINE: Fields = {
 MCP: Fields = {
     "scope": (str, True), "format": (str, True), "path": (dict, True), "servers": (str, True), "fields": (dict, False),
 }
+SKILLS: Fields = {"user_only": (str, False), "user_only_file": (dict, False), "start": (str, False)}
+SKILL_FILE: Fields = {"path": (str, True), "text": (str, True)}
+SUBAGENTS: Fields = {
+    "path": (str, True), "template": (str, True), "tools_line": (str, False), "tools": (dict, False),
+    "read_only": (str, False),
+}
+ABILITIES = {"read", "search", "edit", "shell", "web"}
+HOOKS: Fields = {"path": (str, True), "events": (list, True), "fields": (list, True), "step": (str, False)}
+PERMISSIONS: Fields = {"path": (str, True), "format": (str, True)}
+PERMISSION_FORMATS = {"claude-code", "codex-rules"}
+PERSONAL: Fields = {"instructions": (str, False), "skills": (str, False), "subagents": (str, False)}
 OS_PATH: Fields = {"all": (str, False)} | {name: (str, False) for name in SYSTEMS}
 MCP_FIELDS: Fields = {
     "command": (str, False), "args": (str, False), "env": (str, False), "url": (list, False),
@@ -163,6 +176,76 @@ def check_mcp(at: str, entry: Any) -> list[str]:
     return errors + check_os_path(at, entry["path"], entry["scope"])
 
 
+def is_texts(value: Any) -> bool:
+    return isinstance(value, list) and all(isinstance(item, str) for item in value)
+
+
+def check_names(at: str, template: str, known: tuple[str, ...]) -> list[str]:
+    return [f"{at}: {{{name}}} is not allowed here" for name in PLACEHOLDER.findall(template) if name not in known]
+
+
+def check_under(at: str, path: str, base: str, extra: tuple[str, ...] = ()) -> list[str]:
+    errors = [] if path.startswith(f"{base}/") else [f"{at}: {path!r} must be under {base}"]
+    return errors + check_template(at, path, "linux", extra)
+
+
+def check_skills(at: str, table: Any) -> list[str]:
+    errors = check_table(at, table, SKILLS)
+    if errors:
+        return errors
+    if "user_only_file" in table:
+        file = table["user_only_file"]
+        problems = check_table(f"{at}.user_only_file", file, SKILL_FILE)
+        if not problems and ("\\" in file["path"] or any(part in ("", "..") for part in file["path"].split("/"))):
+            problems = [f"{at}.user_only_file: {file['path']!r} must stay in the skill's folder"]
+        errors += problems
+    return errors + check_names(f"{at}.start", table.get("start", ""), ("skill_name",))
+
+
+def check_subagents(at: str, table: Any) -> list[str]:
+    errors = check_table(at, table, SUBAGENTS)
+    if errors:
+        return errors
+    errors += check_under(f"{at}.path", table["path"], "{project}", ("name",))
+    if "{name}" not in table["path"]:
+        errors.append(f"{at}.path: must hold {{name}}")
+    known = ("name", "description_json", "access", "body", "body_json")
+    errors += check_names(f"{at}.template", table["template"], known)
+    errors += check_names(f"{at}.tools_line", table.get("tools_line", ""), ("tools", "tools_json"))
+    for ability, names in table.get("tools", {}).items():
+        if ability not in ABILITIES:
+            errors.append(f"{at}.tools: unknown ability {ability!r}")
+        if not is_texts(names):
+            errors.append(f"{at}.tools: {ability} must be a list of texts")
+    if ("tools_line" in table) != bool(table.get("tools")):
+        errors.append(f"{at}: tools_line and tools need each other")
+    if ("tools_line" in table or "read_only" in table) != ("{access}" in table["template"]):
+        errors.append(f"{at}.template: {{access}} is needed to limit a subagent, and only then")
+    return errors
+
+
+def check_hooks(at: str, table: Any) -> list[str]:
+    errors = check_table(at, table, HOOKS)
+    if errors:
+        return errors
+    errors += [f"{at}: {name} must be a list of texts" for name in ("events", "fields") if not is_texts(table[name])]
+    return errors + check_under(f"{at}.path", table["path"], "{project}")
+
+
+def check_permissions(at: str, table: Any) -> list[str]:
+    errors = check_table(at, table, PERMISSIONS)
+    if errors:
+        return errors
+    return check_choice(at, table, "format", PERMISSION_FORMATS) + check_under(f"{at}.path", table["path"], "{project}")
+
+
+def check_personal(at: str, table: Any) -> list[str]:
+    errors = check_table(at, table, PERSONAL)
+    if errors:
+        return errors
+    return [error for name, path in table.items() for error in check_under(f"{at}.{name}", path, "{home}")]
+
+
 def check_descriptor(where: str, stem: str, text: str) -> list[str]:
     """Every problem in one descriptor."""
     try:
@@ -183,6 +266,18 @@ def check_descriptor(where: str, stem: str, text: str) -> list[str]:
     for section, check in (("files", check_file), ("guidelines", check_guideline), ("mcp", check_mcp)):
         for index, entry in enumerate(tool.get(section, [])):
             errors += check(f"{where}: {section}[{index}]", entry)
+    reads = tool.get("also_reads", [])
+    if not is_texts(reads):
+        errors.append(f"{where}: also_reads must be a list of texts")
+    else:
+        for index, path in enumerate(reads):
+            errors += check_under(f"{where}: also_reads[{index}]", path, "{project}")
+    for section, check in (
+        ("skills", check_skills), ("subagents", check_subagents), ("hooks", check_hooks),
+        ("permissions", check_permissions), ("personal", check_personal),
+    ):
+        if section in tool:
+            errors += check(f"{where}: {section}", tool[section])
     deliveries = [g["delivery"] for g in tool.get("guidelines", []) if isinstance(g, dict) and "delivery" in g]
     errors += [f"{where}: {d!r} is described twice" for d in sorted(set(deliveries)) if deliveries.count(d) > 1]
     return errors

@@ -1,0 +1,4 @@
+title = "Watch the size of AGENTS.md"
+text = "Codex reads AGENTS.md at the start of every session. Check on the Files & Tools page how much that is, and move what is rarely needed into skills."
+tools = ["codex"]
+open = "project"

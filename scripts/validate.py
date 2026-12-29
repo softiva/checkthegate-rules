@@ -13,6 +13,7 @@ import tomllib
 from pathlib import Path
 
 from descriptors import check_descriptors
+from extras import check_extras
 
 ROOT = Path(__file__).resolve().parent.parent
 
@@ -369,6 +370,7 @@ def validate(root: Path, today: dt.date) -> tuple[list[str], list[str], dict[str
         notices.append(f"{len(backlog)} guidelines still need sources and a review date")
 
     errors.extend(check_descriptors(root)[0])
+    errors.extend(check_extras(root)[0])
     for workflow in sorted((root / ".github" / "workflows").glob("*.y*ml")):
         where = workflow.relative_to(root).as_posix()
         errors.extend(check_workflow(where, workflow.read_text(encoding="utf-8")))
@@ -386,7 +388,11 @@ def main(root: Path = ROOT) -> int:
     version = (root / "VERSION").read_text(encoding="utf-8").strip()
     release = (root / "RELEASE").read_text(encoding="utf-8").strip()
     tools = check_descriptors(root)[1]
-    print(f"OK: validated {len(entries)} guidelines and {tools} AI tools at v{version} (release {release})")
+    _, steps, tips = check_extras(root)
+    print(
+        f"OK: validated {len(entries)} guidelines, {tools} AI tools, {steps} workflow steps and {tips} tips"
+        f" at v{version} (release {release})"
+    )
     return 0
 
 

@@ -1,0 +1,3 @@
+title = "Start a skill in Codex by name"
+text = "Type `$` and the name of a skill in Codex, such as `$acg-plan`. In most other AI tools it is a slash."
+tools = ["codex"]

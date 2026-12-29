@@ -1,0 +1,4 @@
+title = "Keep your rules in git"
+text = "Commit the `.checkthegate` folder with your code. Everyone then works by the same rules, and you see who changed them."
+needs = ["project"]
+open = "rules"

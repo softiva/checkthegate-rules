@@ -1,0 +1,3 @@
+# The default workflow: its steps in order, and the subagents that go with it.
+steps = ["acg-spec", "acg-research", "acg-plan", "acg-build", "acg-check", "acg-ship"]
+reviewers = ["architecture-reviewer", "guideline-checker", "security-auditor"]

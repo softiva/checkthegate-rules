@@ -58,6 +58,12 @@ path.linux = "/etc/codex/hooks.json"
 path.macos = "/etc/codex/hooks.json"
 path.windows = "C:/ProgramData/OpenAI/Codex/hooks.json"
 
+[[files]]
+kind = "agents"
+scope = "project"
+format = "toml"
+path.all = "{project}/.codex/agents/*.toml"
+
 # ---- Guidelines (as aicgen writes them) -------------------------------------------------------
 # Codex has no path-scoped rules; every guideline is a skill, and always-on rules go in AGENTS.md.
 
@@ -93,3 +99,36 @@ scope = "user"
 format = "toml"
 path.all = "{home}/.codex/config.toml"
 servers = "/mcp_servers"
+
+# ---- The rest of a setup ----------------------------------------------------------------------
+# https://learn.chatgpt.com/docs/build-skills, /agent-configuration/subagents, /hooks and
+# /agent-configuration/rules (read 2026-12-28).
+
+[skills]
+user_only_file = { path = "agents/openai.yaml", text = "policy:\n  allow_implicit_invocation: false\n" }
+start = "${skill_name}"
+
+# A subagent has the rights of the session it is started from, so nothing here can limit it.
+[subagents]
+path = "{project}/.codex/agents/{name}.toml"
+template = """
+name = "{name}"
+description = {description_json}
+developer_instructions = {body_json}
+"""
+
+# The same format, input and answers as Claude Code's, for shell commands and events without a tool.
+[hooks]
+path = "{project}/.codex/hooks.json"
+events = ["PreToolUse", "PostToolUse", "UserPromptSubmit", "SessionStart", "SessionEnd", "Stop", "SubagentStart", "SubagentStop", "PreCompact", "PostCompact"]
+fields = ["type", "command", "timeout"]
+step = "Codex runs a new hook only after you trust it: type /hooks in Codex."
+
+[permissions]
+path = "{project}/.codex/rules/checkthegate.rules"
+format = "codex-rules"
+
+[personal]
+instructions = "{home}/.codex/AGENTS.md"
+skills = "{home}/.agents/skills"
+subagents = "{home}/.codex/agents"

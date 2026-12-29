@@ -13,6 +13,12 @@ every file here with the app's parser.
 | `[[files]]` | Each of the tool's files: `kind`, `scope` (`project`, `local`, `user`, `system`), `format`, and `path` per system |
 | `[[guidelines]]` | How a guideline file looks for each `delivery` (`always`, `scoped` or `on-demand`): path and frontmatter templates |
 | `[[mcp]]` | Where MCP servers are configured: the file, a JSON pointer to the servers, field names |
+| `also_reads` | Files of other tools that this one reads too, so that nothing is written for it twice |
+| `[skills]` | How a skill is marked that only a person starts, and what they type |
+| `[subagents]` | Where a subagent goes, its whole file as a template, and the tool names behind `read`, `search`, `edit`, `shell` and `web` |
+| `[hooks]` | Only for tools whose hooks work as Claude Code's: the file, the events and fields that mean the same |
+| `[permissions]` | Only for tools that keep rules about commands in a project: the file and its format |
+| `[personal]` | Where the tool keeps a person's own instructions, skills and subagents |
 
 `kind` is one of `instructions`, `rules`, `settings`, `mcp`, `hooks`, `skills`, `agents`, `commands` and `ignore`.
 `format` is one of `markdown`, `json`, `toml` and `text`.
@@ -47,5 +53,9 @@ files absolute.
 | `guidelines.path` | `{project}`, `{slug}`, `{skill_name}` (and `{part}` in `part_path`) |
 | `guidelines.frontmatter` | `{skill_name}`, `{description_json}`, `{globs_list}`, `{globs_json}` |
 | `mcp.servers` | `{project}` (the project's path) |
+| `skills.start` | `{skill_name}` |
+| `subagents.path` | `{project}`, `{name}` |
+| `subagents.template` | `{name}`, `{description_json}`, `{access}` (one line, or nothing), `{body}`, `{body_json}` |
+| `subagents.tools_line` | `{tools}` (with commas), `{tools_json}` |
 
 Names ending in `_json` are inserted already JSON-encoded, quotes included.

@@ -6,6 +6,14 @@ schema = 1
 id = "copilot"
 name = "GitHub Copilot"
 versions = "*"
+# Files of other tools that this one reads too, so that nothing is written twice.
+also_reads = [
+  "{project}/AGENTS.md",
+  "{project}/.claude/skills/*/SKILL.md",
+  "{project}/.agents/skills/*/SKILL.md",
+  "{project}/.claude/agents/*.md",
+  "{project}/.claude/settings.json",
+]
 
 # ---- Files ------------------------------------------------------------------------------------
 
@@ -78,6 +86,18 @@ scope = "user"
 format = "json"
 path.all = "{home}/.copilot/settings.json"
 
+[[files]]
+kind = "agents"
+scope = "project"
+format = "markdown"
+path.all = "{project}/.github/agents/*.md"
+
+[[files]]
+kind = "commands"
+scope = "project"
+format = "markdown"
+path.all = "{project}/.github/prompts/*.prompt.md"
+
 # ---- Guidelines -------------------------------------------------------------------------------
 
 [[guidelines]]
@@ -113,3 +133,34 @@ scope = "user"
 format = "json"
 path.all = "{home}/.copilot/mcp-config.json"
 servers = "/mcpServers"
+
+# ---- The rest of a setup ----------------------------------------------------------------------
+# https://code.visualstudio.com/docs/copilot/customization/agent-skills and
+# https://docs.github.com/en/copilot/reference/custom-agents-configuration (read 2026-12-28).
+
+[skills]
+user_only = "disable-model-invocation: true"
+start = "/{skill_name}"
+
+[subagents]
+path = "{project}/.github/agents/{name}.md"
+template = """
+---
+name: {name}
+description: {description_json}
+{access}---
+
+{body}
+"""
+tools_line = "tools: {tools_json}"
+
+[subagents.tools]
+read = ["read"]
+search = ["search"]
+edit = ["edit"]
+shell = ["execute"]
+web = ["web"]
+
+[personal]
+instructions = "{home}/.copilot/copilot-instructions.md"
+subagents = "{home}/.copilot/agents"

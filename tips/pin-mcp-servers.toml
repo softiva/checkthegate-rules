@@ -1,0 +1,4 @@
+title = "Pin the version of an MCP server"
+text = "Give a version when a server is started with npx or uvx, such as `docs@1.2.3`. Without one, a new release runs on your computer before anybody has looked at it."
+needs = ["mcp"]
+open = "queue"

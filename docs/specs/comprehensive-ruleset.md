@@ -161,7 +161,7 @@ All six tools support both skills and subagents. Skills share one open format; s
 4. Antigravity has a 20,000-token total budget for global and always-on rules, which nothing checks.
 5. Copilot lacks entries for hooks (`.github/hooks/*.json`), prompt files (`.github/prompts/*.prompt.md`) and `AGENTS.md`.
 6. Cursor's documentation now redirects to `docs.grok.com` and calls the product Grok Build. The `.cursor/` folders are unchanged. Review the display name and source links.
-7. Gemini CLI's site says it was replaced by Antigravity CLI for unpaid and Google One users on 2026-06-18. Status for paid users is not stated. Keep the descriptor, but treat it as the lowest priority.
+7. Gemini CLI's site says it was replaced by Antigravity CLI for unpaid and Google One users on 2026-06-18. Status for paid users is not stated. Its descriptor was removed on 2026-12-28.
 
 **Published size limits:** `SKILL.md` under 500 lines and under 5,000 tokens recommended; skill description at most 1,024 characters; `CLAUDE.md` under 200 lines; Copilot agent prompt at most 30,000 characters; Antigravity rule file at most 24,000 bytes.
 
