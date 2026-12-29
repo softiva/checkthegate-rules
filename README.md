@@ -17,7 +17,7 @@ and verifies the Minisign signature and every file's SHA-256 digest before activ
 
 ## Layout
 
-- `VERSION` — semantic version (e.g., `1.0.0-beta`)
+- `VERSION` — semantic version (e.g., `1.0.0-beta.1`)
 - `RELEASE` — strictly increasing integer release number (anti-rollback)
 - `guideline-mappings.yml` — guideline index with `path`, `description`, `category`, `languages`, `levels`, `architectures`, `datasources`, `tags`, `priority`, `frameworks`, `triggers`, `globs`, `always`, `sources`, `reviewed`, and `standards`
 - `guidelines/` — plain Markdown engineering rules (no tool-specific frontmatter; rendered per AI tool by CheckTheGate)
@@ -54,6 +54,6 @@ and verifies the Minisign signature and every file's SHA-256 digest before activ
 1. Update `VERSION` and increment `RELEASE`.
 2. Ensure `python scripts/validate.py` passes cleanly.
 3. Configure the `RULESET_MINISIGN_SECRET_KEY` secret in GitHub Actions (generated once via `cargo xtask keygen-ruleset <folder outside the repository>` in CheckTheGate, which also adds the matching public key to `crates/ctg-set/keys/ruleset.pub`; commit that file).
-4. Push tag `v<VERSION>` (e.g. `v1.0.0-beta`). `.github/workflows/release.yml` validates the files, checks that the tag matches `VERSION` and that `RELEASE` is higher than at every earlier tag, then packages, signs, and publishes the GitHub Release automatically.
+4. Push tag `v<VERSION>` (e.g. `v1.0.0-beta.1`). `.github/workflows/release.yml` validates the files, checks that the tag matches `VERSION` and that `RELEASE` is higher than at every earlier tag, then packages, signs, and publishes the GitHub Release automatically.
 
 A published release is never changed. To correct one, raise `VERSION` and `RELEASE` and push a new tag. Turn on immutable releases in the repository's settings, so that GitHub enforces this too.
